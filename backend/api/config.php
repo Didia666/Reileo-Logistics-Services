@@ -33,28 +33,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 // DATABASE CONFIGURATION
 // ==========================================
 
-define('DB_HOST', getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost');
-define('DB_PORT', getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: '3306');
-define('DB_DATABASE', getenv('DB_DATABASE') ?: getenv('MYSQLDATABASE') ?: 'reileo_logistics_services');
-define('DB_USERNAME', getenv('DB_USERNAME') ?: getenv('MYSQLUSER') ?: 'root');
-define('DB_PASSWORD', getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: '');
 define('DB_PREFIX', getenv('DB_PREFIX') ?: '');
 
 function getDB() {
-    $conn = null;
-
     try {
-        $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_DATABASE . ";charset=utf8mb4";
+        $databaseUrl = getenv('DATABASE_URL') ?: getenv('MYSQL_URL');
 
-        $conn = new PDO($dsn, DB_USERNAME, DB_PASSWORD);
+        if ($databaseUrl) {
+            // Parse Railway MySQL connection URL
+            $parts = parse_url($databaseUrl);
+
+            if (
+                $parts === false ||
+                empty($parts['host']) ||
+                empty($parts['user']) ||
+                !isset($parts['pass']) ||
+                empty($parts['path'])
+            ) {
+                throw new RuntimeException('Invalid database URL.');
+            }
+
+            $host = $parts['host'];
+            $port = $parts['port'] ?? 3306;
+            $database = rawurldecode(ltrim($parts['path'], '/'));
+            $username = rawurldecode($parts['user']);
+            $password = rawurldecode($parts['pass']);
+
+        } else {
+            // Local XAMPP fallback
+            $host = getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost';
+            $port = getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: '3306';
+            $database = getenv('DB_DATABASE') ?: getenv('MYSQLDATABASE') ?: 'reileo_logistics_services';
+            $username = getenv('DB_USERNAME') ?: getenv('MYSQLUSER') ?: 'root';
+            $password = getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: '';
+        }
+
+        $dsn = "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4";
+
+        $conn = new PDO($dsn, $username, $password);
 
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
-    } catch(PDOException $e) {
+        return $conn;
+
+    } catch (Throwable $e) {
         http_response_code(500);
 
-        $isDev = (DB_HOST === 'localhost');
+        $isDev = !isset($host) || $host === 'localhost';
 
         echo json_encode([
             'error' => $isDev
@@ -64,8 +90,6 @@ function getDB() {
 
         exit;
     }
-
-    return $conn;
 }
 
 function tableName($name) {
