@@ -67,10 +67,20 @@ function listSql($tblP, $tblE, $tblEm, $tblPT, $tblD, $tblV, $tblLic, $tblDLC) {
       FROM `{$tblP}` p
       LEFT JOIN `{$tblE}`  pe ON p.p_email_id = pe.p_email_id
       LEFT JOIN `{$tblEm}` em ON p.personnel_id = em.personnel_id
+        AND em.p_employment_id = (
+            SELECT MIN(em2.p_employment_id)
+              FROM `{$tblEm}` em2
+             WHERE em2.personnel_id = p.personnel_id
+        )
       LEFT JOIN `{$tblPT}` pt ON em.personnel_type_id = pt.personnel_type_id
       LEFT JOIN `{$tblD}`  d  ON em.depot_id = d.depot_id
       LEFT JOIN `{$tblV}`  v  ON em.vendor_id = v.vendor_id
-      LEFT JOIN `{$tblLic}` l  ON p.personnel_id = l.personnel_id";
+      LEFT JOIN `{$tblLic}` l  ON p.personnel_id = l.personnel_id
+        AND l.p_license_id = (
+            SELECT MIN(l2.p_license_id)
+              FROM `{$tblLic}` l2
+             WHERE l2.personnel_id = p.personnel_id
+        )";
 }
 
 switch ($method) {
@@ -79,7 +89,7 @@ switch ($method) {
         try {
             if ($id > 0) {
                 $baseSql = listSql($tblPersonnel, $tblPEmail, $tblPEmploy, $tblPTypes, $tblDepots, $tblVendors, $tblPLicense, $tblDLCodes);
-                $stmt = $db->prepare($baseSql . " WHERE p.personnel_id = ? GROUP BY p.personnel_id LIMIT 1");
+                $stmt = $db->prepare($baseSql . " WHERE p.personnel_id = ? LIMIT 1");
                 $stmt->execute([$id]);
                 $row = $stmt->fetch();
                 if (!$row) echoJson(['error' => 'Personnel not found'], 404);
@@ -129,7 +139,7 @@ switch ($method) {
                 $params[] = $searchTerm;
                 $params[] = $searchTerm;
             }
-            $sql = $baseSql . $where . " GROUP BY p.personnel_id ORDER BY p.last_name ASC, p.first_name ASC";
+            $sql = $baseSql . $where . " ORDER BY p.last_name ASC, p.first_name ASC";
             $stmt = $db->prepare($sql);
             $stmt->execute($params);
             $rows = $stmt->fetchAll();
@@ -293,7 +303,7 @@ switch ($method) {
             $db->commit();
 
             $stmtG = $db->prepare(listSql($tblPersonnel, $tblPEmail, $tblPEmploy, $tblPTypes, $tblDepots, $tblVendors, $tblPLicense, $tblDLCodes)
-                                 . " WHERE p.personnel_id = ? GROUP BY p.personnel_id LIMIT 1");
+                                 . " WHERE p.personnel_id = ? LIMIT 1");
             $stmtG->execute([$personnel_id]);
             $saved = $stmtG->fetch();
             $saved['full_name'] = trim(($saved['first_name'] ?? '') . ' ' . ($saved['middle_name'] ?? '') . ' ' . ($saved['last_name'] ?? ''));
@@ -505,7 +515,7 @@ switch ($method) {
             $db->commit();
 
             $stmtG = $db->prepare(listSql($tblPersonnel, $tblPEmail, $tblPEmploy, $tblPTypes, $tblDepots, $tblVendors, $tblPLicense, $tblDLCodes)
-                                 . " WHERE p.personnel_id = ? GROUP BY p.personnel_id LIMIT 1");
+                                 . " WHERE p.personnel_id = ? LIMIT 1");
             $stmtG->execute([$id]);
             $saved = $stmtG->fetch();
             $saved['full_name'] = trim(($saved['first_name'] ?? '') . ' ' . ($saved['middle_name'] ?? '') . ' ' . ($saved['last_name'] ?? ''));
