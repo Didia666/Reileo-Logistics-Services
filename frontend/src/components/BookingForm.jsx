@@ -86,6 +86,7 @@ const getPhotoSource = (photo) => {
 
 export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking, viewOnly }) {
   const [activeTab, setActiveTab] = useState('bookinginfo');
+  const [expenseTab, setExpenseTab] = useState('b_expenses');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState({ type: '', msg: '' });
   const [destinationSearch, setDestinationSearch] = useState('');
@@ -150,6 +151,7 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
     trips_number: '',
     drops_number: '',
     origin_id: '',
+    travel_fund: '',
     destination_ids: [],
 
     // Vehicle Assignment
@@ -194,27 +196,27 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
     // Vehicle Photos and Documents
     bk_photos: [{ photo_name: '', photo_data: '', photo_path: '' }],
 
-    // Pricing Details
-    client_rate: '',
-    total_amount: '',
-    subcon_rate: '',
-    driver_rate: '',
-    driver_allowance: '',
-    helper1_rate: '',
-    helper1_allowance: '',
-    helper2_rate: '',
-    helper2_allowance: '',
-    
-    // Expenses 
-    b_toll_fees: '',
-    b_extra_drop: '',
-    b_extra_helper: '',
-    b_other_fees: '',
-    nb_parking_fees: '',
-    nb_toll_fees: '',
-    nb_demurrage_fees: '',
-    nb_backload_fees: '',
-    nb_other_deductions: '',
+    // billable expenses
+    b_gas: '',
+    b_parking_fee: '',
+    b_toll_fee: '',
+    b_entrance_fee: '',
+    b_mano: '',
+    b_SOP: '',
+    b_demurrage_fee: '',
+    b_extra_drop_fee: '',
+    b_backload_fee: '',
+
+    // non-billable expenses
+    nb_gas: '',
+    nb_parking_fee: '',
+    nb_toll_fee: '',
+    nb_entrance_fee: '',
+    nb_mano: '',
+    nb_SOP: '',
+    nb_demurrage_fee: '',
+    nb_extra_drop_fee: '',
+    nb_backload_fee: '',
 
   };
 
@@ -350,6 +352,7 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
             trips_number: editBooking.trips_number ?? '',
             drops_number: editBooking.drops_number ?? '',
             origin_id: editBooking.origin_id ?? '',
+            travel_fund: editBooking.travel_fund ?? '',
             destination_ids: destinationIdsForBooking(editBooking),
 
             // Vehicle Assignment
@@ -415,15 +418,27 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
 
 
             // Expenses
-            b_toll_fees: editBooking.b_toll_fees ?? '',
-            b_extra_drop: editBooking.b_extra_drop ?? '',
-            b_extra_helper: editBooking.b_extra_helper ?? '',
-            b_other_fees: editBooking.b_other_fees ?? '',
-            nb_parking_fees: editBooking.nb_parking_fees ?? '',
-            nb_toll_fees: editBooking.nb_toll_fees ?? '',
-            nb_demurrage_fees: editBooking.nb_demurrage_fees ?? '',
-            nb_backload_fees: editBooking.nb_backload_fees ?? '',
-            nb_other_deductions: editBooking.nb_other_deductions ?? ''
+            // billable expenses
+            b_gas: editBooking.b_gas ?? '',
+            b_parking_fee: editBooking.b_parking_fee ?? '',
+            b_toll_fee: editBooking.b_toll_fee ?? '',
+            b_entrance_fee: editBooking.b_entrance_fee ?? '',
+            b_mano: editBooking.b_mano ?? '',
+            b_SOP: editBooking.b_SOP ?? '',
+            b_demurrage_fee: editBooking.b_demurrage_fee ?? '',
+            b_extra_drop_fee: editBooking.b_extra_drop_fee ?? '',
+            b_backload_fee: editBooking.b_backload_fee ?? '',
+
+            // non-billable expenses
+            nb_gas: editBooking.nb_gas ?? '',
+            nb_parking_fee: editBooking.nb_parking_fee ?? '',
+            nb_toll_fee: editBooking.nb_toll_fee ?? '',
+            nb_entrance_fee: editBooking.nb_entrance_fee ?? '',
+            nb_mano: editBooking.nb_mano ?? '',
+            nb_SOP: editBooking.nb_SOP ?? '',
+            nb_demurrage_fee: editBooking.nb_demurrage_fee ?? '',
+            nb_extra_drop_fee: editBooking.nb_extra_drop_fee ?? '',
+            nb_backload_fee: editBooking.nb_backload_fee ?? '',
           });
           
 
@@ -442,6 +457,7 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
               trips_number: full.trips_number ?? '',
               drops_number: full.drops_number ?? '',
               origin_id: full.origin_id ?? '',
+              travel_fund: full.travel_fund ?? '',
               destination_ids: destinationIdsForBooking(full),
 
               // Vehicle Assignment
@@ -511,15 +527,27 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
               helper2_allowance: full.helper2_allowance ?? '',
 
               // Expenses
-              b_toll_fees: full.b_toll_fees ?? '',
-              b_extra_drop: full.b_extra_drop ?? '',
-              b_extra_helper: full.b_extra_helper ?? '',
-              b_other_fees: full.b_other_fees ?? '',
-              nb_parking_fees: full.nb_parking_fees ?? '',
-              nb_toll_fees: full.nb_toll_fees ?? '',
-              nb_demurrage_fees: full.nb_demurrage_fees ?? '',
-              nb_backload_fees: full.nb_backload_fees ?? '',
-              nb_other_deductions: full.nb_other_deductions ?? ''
+              // billable expenses
+              b_gas: full.b_gas ?? '',
+              b_parking_fee: full.b_parking_fee ?? '',
+              b_toll_fee: full.b_toll_fee ?? '',
+              b_entrance_fee: full.b_entrance_fee ?? '',
+              b_mano: full.b_mano ?? '',
+              b_SOP: full.b_SOP ?? '',
+              b_demurrage_fee: full.b_demurrage_fee ?? '',
+              b_extra_drop_fee: full.b_extra_drop_fee ?? '',
+              b_backload_fee: full.b_backload_fee ?? '',
+
+              // non-billable expenses
+              nb_gas: full.nb_gas ?? '',
+              nb_parking_fee: full.nb_parking_fee ?? '',
+              nb_toll_fee: full.nb_toll_fee ?? '',
+              nb_entrance_fee: full.nb_entrance_fee ?? '',
+              nb_mano: full.nb_mano ?? '',
+              nb_SOP: full.nb_SOP ?? '',
+              nb_demurrage_fee: full.nb_demurrage_fee ?? '',
+              nb_extra_drop_fee: full.nb_extra_drop_fee ?? '',
+              nb_backload_fee: full.nb_backload_fee ?? '',
             });
           }).catch((error) => {
             if (!isCurrent) return;
@@ -699,7 +727,10 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
     // if (!form.employment.personnel_type_id) errs['employment.personnel_type_id'] = 'Required';
     // if (!form.employment.depot_id)          errs['employment.depot_id']          = 'Required';
     // if (!form.employment.employment_type)   errs['employment.employment_type']   = 'Required';
-    // setErrors(errs);
+    if (form.travel_fund === '' || !Number.isFinite(Number(form.travel_fund))) {
+      errs.travel_fund = 'Travel fund is required and must be a number.';
+    }
+    setErrors(errs);
     if (Object.keys(errs).length) {
       setToast({ type: 'error', msg: 'Please fill in all required fields.' });
       setTimeout(() => setToast({ type: '', msg: '' }), 4000);
@@ -729,6 +760,7 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
             .filter((destinationId) => destinationId !== '' && destinationId !== null)
             .map(Number),
         },
+        travel_fund: nullableNumber(form.travel_fund),
         // Vehicle Assignment
         vehicle_assignment: {
           vehicle_id: form.vehicle_id ? Number(form.vehicle_id) : null,
@@ -796,29 +828,61 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
           helper2_allowance: nullableNumber(form.helper2_allowance),
         },
 
-        expenses: {
-          b_toll_fees: nullableNumber(form.b_toll_fees),
-          b_extra_drop: nullableNumber(form.b_extra_drop),
-          b_extra_helper: nullableNumber(form.b_extra_helper),
-          b_other_fees: nullableNumber(form.b_other_fees),
-          nb_parking_fees: nullableNumber(form.nb_parking_fees),
-          nb_toll_fees: nullableNumber(form.nb_toll_fees),
-          nb_demurrage_fees: nullableNumber(form.nb_demurrage_fees),
-          nb_backload_fees: nullableNumber(form.nb_backload_fees),
-          nb_other_deductions: nullableNumber(form.nb_other_deductions),
+        b_expenses: {
+          b_gas: form.b_gas ? Number(form.b_gas) : null,
+          b_parking_fee: form.b_parking_fee ? Number(form.b_parking_fee) : null,
+          b_toll_fee: form.b_toll_fee ? Number(form.b_toll_fee) : null,
+          b_entrance_fee: form.b_entrance_fee ? Number(form.b_entrance_fee) : null,
+          b_mano: form.b_mano ? Number(form.b_mano) : null,
+          b_SOP: form.b_SOP ? Number(form.b_SOP) : null,
+          b_demurrage_fee: form.b_demurrage_fee ? Number(form.b_demurrage_fee) : null,
+          b_extra_drop_fee: form.b_extra_drop_fee ? Number(form.b_extra_drop_fee) : null,
+          b_backload_fee: form.b_backload_fee ? Number(form.b_backload_fee) : null,
         },
+
+        nb_expenses: {
+          nb_gas: form.nb_gas ? Number(form.nb_gas) : null,
+          nb_parking_fee: form.nb_parking_fee ? Number(form.nb_parking_fee) : null,
+          nb_toll_fee: form.nb_toll_fee ? Number(form.nb_toll_fee) : null,
+          nb_entrance_fee: form.nb_entrance_fee ? Number(form.nb_entrance_fee) : null,
+          nb_mano: form.nb_mano ? Number(form.nb_mano) : null,
+          nb_SOP: form.nb_SOP ? Number(form.nb_SOP) : null,
+          nb_demurrage_fee: form.nb_demurrage_fee ? Number(form.nb_demurrage_fee) : null,
+          nb_extra_drop_fee: form.nb_extra_drop_fee ? Number(form.nb_extra_drop_fee) : null,
+          nb_backload_fee: form.nb_backload_fee ? Number(form.nb_backload_fee) : null,
+        }
 
       };
 
       let saved;
+      let photoAdded = false;
       if (editBooking && editBooking.booking_id) {
-        saved = await bookingCrud.update(editBooking.booking_id, payload);
+        const originalPhotos = (editBooking.bk_photos || [])
+          .filter(photo => photo.photo_name && (photo.photo_data || photo.photo_path));
+        const photoKey = photo => [
+          photo.photo_name || '',
+          photo.photo_data || photo.photo_base64 || '',
+          photo.photo_path || '',
+        ].join('\0');
+        const originalPhotoKeys = originalPhotos.map(photoKey);
+        const savedPhotoKeys = payload.bk_photos.map(photoKey);
+        photoAdded = savedPhotoKeys.some(key => !originalPhotoKeys.includes(key));
+        const photosChanged = photoAdded || originalPhotoKeys.some(key => !savedPhotoKeys.includes(key));
+
+        saved = await bookingCrud.update(editBooking.booking_id, payload, {
+          audit: !photosChanged,
+        });
       } else {
         saved = await bookingCrud.create(payload);
       }
-      setToast({ type: 'success', msg: 'Booking saved successfully.' });
+      setToast({
+        type: 'success',
+        msg: photoAdded
+          ? `Photo added to Booking No.: ${editBooking.booking_no}.`
+          : 'Booking saved successfully.',
+      });
       setTimeout(() => {
-        onSaved(saved);
+        onSaved(saved, { photoAdded });
         onClose();
       }, 800);
     } catch (e) {
@@ -859,14 +923,22 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
 
   const renderInput = (path, placeholder = '', type = 'text', disabled = false) => {
     const v = path.split('.').reduce((o, k) => (o || {})[k], form) ?? '';
+    const isNumberInput = type === 'number';
     return (
       <input
-        type={type}
+        type={isNumberInput ? 'text' : type}
+        step={type === 'number' ? '0.01' : undefined}
+        inputMode={isNumberInput? 'decimal' : undefined}
         disabled={viewOnly || disabled}
-        style={viewOnly ? readOnlyStyle : inputStyle}
+        style={viewOnly || disabled ? readOnlyStyle : inputStyle}
         value={v}
         placeholder={placeholder}
-        onChange={(e) => setField(path, e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (!isNumberInput || /^\d*\.?\d*$/.test(next)) {
+            setField(path, next);
+          }
+        }}
       />
     );
   };
@@ -1018,6 +1090,35 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
     const clientRate = Number(form.client_rate) || 0;
     const tripsNumber = Number(form.trips_number) || 0;
     const totalAmount = (clientRate * tripsNumber).toFixed(2);
+    const totalExpensesCents = [
+      form.b_gas,
+      form.b_parking_fee,
+      form.b_toll_fee,
+      form.b_entrance_fee,
+      form.b_mano,
+      form.b_SOP,
+      form.b_demurrage_fee,
+      form.b_extra_drop_fee,
+      form.b_backload_fee,
+      form.nb_gas,
+      form.nb_parking_fee,
+      form.nb_toll_fee,
+      form.nb_entrance_fee,
+      form.nb_mano,
+      form.nb_SOP,
+      form.nb_demurrage_fee,
+      form.nb_extra_drop_fee,
+      form.nb_backload_fee,
+    ].reduce((total, expense) => total + Math.round((Number(expense) || 0) * 100), 0);
+    const totalExpenses = (totalExpensesCents / 100).toFixed(2);
+    const returnFund = (
+      (Math.round((Number(form.travel_fund) || 0) * 100) - totalExpensesCents) / 100
+    ).toFixed(2);
+    const netRate = (grossRate, cashAdvance) => {
+      const grossCents = Math.round((Number(grossRate) || 0) * 100);
+      const advanceCents = Math.round((Number(cashAdvance) || 0) * 100);
+      return ((grossCents - advanceCents) / 100).toFixed(2);
+    };
 
     const vehicleOptions = lookupsData.vehicles.filter((vehicle) => {
       const isCurrentVehicle = String(vehicle.plate_no) === String(form.plate_no || '');
@@ -1103,6 +1204,15 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
                 </Field>
                 <Field label="Origin"  required error={errors.origin_id}>
                   {renderSelect('origin_id', lookupsData.origins, 'origin_id', 'origin_name', '- Select Origin -')}
+                </Field>
+                <Field label="Travel Fund"  required error={errors.travel_fund}>
+                  {renderInput('travel_fund', 'e.g. 5', 'number')}
+                </Field>
+                <Field label="Total Expenses">
+                  <input type="text" value={totalExpenses} disabled style={readOnlyStyle} />
+                </Field>
+                <Field label="Return Fund">
+                  <input type="text" value={returnFund} disabled style={readOnlyStyle} />
                 </Field>
                 <Field label="Destination" hint="Select destinations in route order; the selection order sets each stop number.">
                   <div>
@@ -1787,34 +1897,49 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
                     {renderInput('subcon_rate', 'e.g. 5', 'number')}
                   </Field>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 14 }}>
                   {form.driver_id && (
                     <>
-                      <Field label="Driver Rate">
+                      <Field label="Driver Gross Rate">
                         {renderInput('driver_rate', 'e.g. 5', 'number')}
                       </Field>
-                      <Field label="Driver Allowance">
+                      <Field label="Driver Cash Advance">
                         {renderInput('driver_allowance', 'e.g. 5', 'number')}
+                      </Field>
+                      <Field label="Driver Net Rate">
+                        <output aria-live="polite" style={readOnlyStyle}>
+                          {netRate(form.driver_rate, form.driver_allowance)}
+                        </output>
                       </Field>
                     </>
                   )}
                   {form.helper1_id && (
                     <>
-                      <Field label="Helper 1 Rate">
+                      <Field label="Helper 1 Gross Rate">
                         {renderInput('helper1_rate', 'e.g. 5', 'number')}
                       </Field>
-                      <Field label="Helper 1 Allowance">
+                      <Field label="Helper 1 Cash Advance">
                         {renderInput('helper1_allowance', 'e.g. 5', 'number')}
+                      </Field>
+                      <Field label="Helper 1 Net Rate">
+                        <output aria-live="polite" style={readOnlyStyle}>
+                          {netRate(form.helper1_rate, form.helper1_allowance)}
+                        </output>
                       </Field>
                     </>
                   )}
                   {form.helper2_id && (
                     <>
-                      <Field label="Helper 2 Rate">
+                      <Field label="Helper 2 Gross Rate">
                         {renderInput('helper2_rate', 'e.g. 5', 'number')}
                       </Field>
-                      <Field label="Helper 2 Allowance">
+                      <Field label="Helper 2 Cash Advance">
                         {renderInput('helper2_allowance', 'e.g. 5', 'number')}
+                      </Field>
+                      <Field label="Helper 2 Net Rate">
+                        <output aria-live="polite" style={readOnlyStyle}>
+                          {netRate(form.helper2_rate, form.helper2_allowance)}
+                        </output>
                       </Field>
                     </>
                   )}
@@ -1825,56 +1950,94 @@ export default function BookingFormModal({ isOpen, onClose, onSaved, editBooking
 
         case 'expenses':
         return (
-          <div style={{ padding: 18 }}>
-            <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 18 }}>
-              <legend style={{ fontSize: 14, fontWeight: 600, color: '#2563eb', padding: '0 6px'}}>
-                Expenses
-              </legend>
-              <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 18 }}>
-              <legend style={{ fontSize: 13, fontWeight: 600, color: '#2563eb', padding: '0 6px'}}>
-                Billable
-              </legend>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
-                <Field label="Toll Fees">
-                  {renderInput('b_toll_fees', 'e.g. 1000', 'number')}
-                </Field>
-                <Field label="Extra Drop">
-                  {renderInput('b_extra_drop', 'e.g. 500', 'number')}
-                </Field>
-                <Field label="Extra Helper">
-                  {renderInput('b_extra_helper', 'e.g. 200', 'number')}
-                </Field>
-                <Field label="Other Expenses/Fees">
-                  {renderInput('b_other_fees', 'e.g. 300', 'number')}
-                </Field>
+          <div>
+            <button onClick={() => setExpenseTab('b_expenses')} style={{ marginRight: 10, padding: '12px 12px', marginLeft: 23, borderRadius: 6, border: '1px solid #000000', background: expenseTab === 'b_expenses' ? '#0a8533' : '#0fb145', color: expenseTab === 'b_expenses' ? '#fff' : '#ffffff', cursor: 'pointer' }}>
+              Billable Expenses
+            </button>
+            <button onClick={() => setExpenseTab('nb_expenses')} style={{ marginRight: 10, padding: '12px 12px', borderRadius: 6, border: '1px solid #000000', background: expenseTab === 'nb_expenses' ? '#7e1515' : '#ff0000', color: expenseTab === 'nb_expenses' ? '#fff' : '#ffffff', cursor: 'pointer' }}>
+              Non-Billable Expenses
+            </button>
+              {expenseTab === 'b_expenses' && (
+              <div>
+                <div style={{ padding: 18 }}>
+                    <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 18 }}>
+                    <legend style={{ fontSize: 13, fontWeight: 600, color: '#2563eb', padding: '0 6px'}}>
+                      Billable Expenses
+                    </legend>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+                      <Field label="Gas">
+                        {renderInput('b_gas', 'e.g. 1000', 'number')}
+                      </Field>
+                      <Field label="Parking Fee">
+                        {renderInput('b_parking_fee', 'e.g. 500', 'number')}
+                      </Field>
+                      <Field label="Toll Fee">
+                        {renderInput('b_toll_fee', 'e.g. 200', 'number')}
+                      </Field>
+                      <Field label="Entrance Fee">
+                        {renderInput('b_entrance_fee', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Mano">
+                        {renderInput('b_mano', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Standard Operating Procedure (SOP)">
+                        {renderInput('b_SOP', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Demurrage Fee">
+                        {renderInput('b_demurrage_fee', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Extra Drop Fee">
+                        {renderInput('b_extra_drop_fee', 'e.g. 500', 'number')}
+                      </Field>
+                      <Field label="Backload Fee">
+                        {renderInput('b_backload_fee', 'e.g. 500', 'number')}
+                      </Field>
+                      </div>
+                    </fieldset>
                 </div>
-                </fieldset>
                 
-
-                <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 18 }}>
-                <legend style={{ fontSize: 13, fontWeight: 600, color: '#2563eb', padding: '0 6px'}}>
-                  Non-Billable
-                </legend>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
-                <Field label="Parking Fees">
-                  {renderInput('nb_parking_fees', 'e.g. 100', 'number')}
-                </Field>
-                <Field label="Toll Fees - Non Billable">
-                  {renderInput('nb_toll_fees', 'e.g. 500', 'number')}
-                </Field>
-                <Field label="Demurrage Fees">
-                  {renderInput('nb_demurrage_fees', 'e.g. 200', 'number')}
-                </Field>
-                <Field label="Backload Fees">
-                  {renderInput('nb_backload_fees', 'e.g. 300', 'number')}
-                </Field>
-                <Field label="Other Deductions">
-                  {renderInput('nb_other_deductions', 'e.g. 100', 'number')}
-                </Field>
                 </div>
-                </fieldset>
-
-            </fieldset>
+              )}
+            {expenseTab === 'nb_expenses' && (
+              <div>
+                <div style={{ padding: 18 }}>
+                  <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 14, marginBottom: 18 }}>
+                    <legend style={{ fontSize: 13, fontWeight: 600, color: '#2563eb', padding: '0 6px'}}>
+                      Non-Billable Expenses
+                    </legend>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+                     <Field label="Gas">
+                        {renderInput('nb_gas', 'e.g. 1000', 'number')}
+                      </Field>
+                      <Field label="Parking Fee">
+                        {renderInput('nb_parking_fee', 'e.g. 500', 'number')}
+                      </Field>
+                      <Field label="Toll Fee">
+                        {renderInput('nb_toll_fee', 'e.g. 200', 'number')}
+                      </Field>
+                      <Field label="Entrance Fee">
+                        {renderInput('nb_entrance_fee', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Mano">
+                        {renderInput('nb_mano', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Standard Operating Procedure (SOP)">
+                        {renderInput('nb_SOP', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Demurrage Fee">
+                        {renderInput('nb_demurrage_fee', 'e.g. 300', 'number')}
+                      </Field>
+                      <Field label="Extra Drop Fee">
+                        {renderInput('nb_extra_drop_fee', 'e.g. 500', 'number')}
+                      </Field>
+                      <Field label="Backload Fee">
+                        {renderInput('nb_backload_fee', 'e.g. 500', 'number')}
+                      </Field>
+                    </div>
+                  </fieldset>
+                </div>
+                </div>
+              )}
           </div>
         );
         

@@ -26,7 +26,9 @@ $tblBDestination    = tableName('bk_destination');
 // Completed-booking tables.
 // IMPORTANT: these names match the current database dump.
 $tblBClientCost     = tableName('bk_client_cost');
-$tblBExpenses       = tableName('bk_expenses');
+$tblBExpenses       = tableName('bk_b_expenses');
+$tblNBExpenses      = tableName('bk_nb_expenses');
+$tblTravelFunds     = tableName('bk_expenses');
 
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -136,42 +138,47 @@ if ($method === 'GET') {
                     cc.total_amount,
                     cc.subcon_rate,
 
-                    ex.b_toll_fees,
-                    ex.b_extra_drop,
-                    ex.b_extra_helper,
-                    ex.b_other_fees,
-                    ex.nb_parking_fees,
-                    ex.nb_toll_fees,
-                    ex.nb_demurrage_fees,
-                    ex.nb_backload_fees,
-                    ex.nb_other_deductions
+                    be.gas as b_gas,
+                    be.parking_fee as b_parking_fee,
+                    be.toll_fee as b_toll_fee,
+                    be.entrance_fee as b_entrance_fee,
+                    be.mano as b_mano,
+                    be.SOP as b_SOP,
+                    be.demurrage_fee as b_demurrage_fee,
+                    be.extra_drop_fee as b_extra_drop_fee,
+                    be.backload_fee as b_backload_fee,
+                    nbe.gas as nb_gas,
+                    nbe.parking_fee as nb_parking_fee,
+                    nbe.toll_fee as nb_toll_fee,
+                    nbe.entrance_fee as nb_entrance_fee,
+                    nbe.mano as nb_mano,
+                    nbe.SOP as nb_SOP,
+                    nbe.demurrage_fee as nb_demurrage_fee,
+                    nbe.extra_drop_fee as nb_extra_drop_fee,
+                    nbe.backload_fee as nb_backload_fee,
+                    tf.travel_fund,
+                    tf.cash_back,
+
+                    bkd.stop_order,
+                    bkd.destination_id AS farthest_destination_id
 
                 
                 FROM `{$tblBookings}` b
-                LEFT JOIN `{$tblBStatuses}` bs
-                    ON b.status_id = bs.status_id
-                LEFT JOIN `{$tblCustomers}` c
-                    ON b.customer_id = c.customer_id
-                LEFT JOIN `{$tblBTypes}` bt
-                    ON b.booking_type_id = bt.booking_type_id
-                LEFT JOIN `{$tblDepots}` d
-                    ON b.depot_id = d.depot_id
-                LEFT JOIN `{$tblCommodityTypes}` ct
-                    ON b.commodity_type_id = ct.commodity_type_id
-                LEFT JOIN `{$tblOrigins}` o
-                    ON b.origin_id = o.origin_id
-                LEFT JOIN `{$tblDestination}` dest
-                    ON b.destination_id = dest.destination_id
-                LEFT JOIN `{$tblBVehicles}` bv
-                    ON b.booking_id = bv.booking_id
-                LEFT JOIN `{$tblVehicles}` v
-                    ON bv.vehicle_id = v.vehicle_id
-                LEFT JOIN `vh_types` vt
-                    ON v.vehicle_type_id = vt.vehicle_type_id
-                LEFT JOIN `{$tblBClientCost}` cc
-                    ON b.booking_id = cc.booking_id
-                LEFT JOIN `{$tblBExpenses}` ex
-                    ON b.booking_id = ex.booking_id
+                LEFT JOIN `{$tblBStatuses}` bs ON b.status_id = bs.status_id
+                LEFT JOIN `{$tblCustomers}` c ON b.customer_id = c.customer_id
+                LEFT JOIN `{$tblBTypes}` bt ON b.booking_type_id = bt.booking_type_id
+                LEFT JOIN `{$tblDepots}` d ON b.depot_id = d.depot_id
+                LEFT JOIN `{$tblCommodityTypes}` ct ON b.commodity_type_id = ct.commodity_type_id
+                LEFT JOIN `{$tblOrigins}` o ON b.origin_id = o.origin_id
+                LEFT JOIN `{$tblDestination}` dest ON b.destination_id = dest.destination_id
+                LEFT JOIN `{$tblBVehicles}` bv ON b.booking_id = bv.booking_id
+                LEFT JOIN `{$tblVehicles}` v ON bv.vehicle_id = v.vehicle_id
+                LEFT JOIN `vh_types` vt ON v.vehicle_type_id = vt.vehicle_type_id
+                LEFT JOIN `{$tblBClientCost}` cc ON b.booking_id = cc.booking_id
+                LEFT JOIN `{$tblBExpenses}` be ON b.booking_id = be.booking_id
+                LEFT JOIN `{$tblNBExpenses}` nbe ON b.booking_id = nbe.booking_id
+                LEFT JOIN `{$tblTravelFunds}` tf ON b.booking_id = tf.booking_id
+                LEFT JOIN `{$tblBDestination}` bkd ON b.booking_id = bkd.booking_id
                 WHERE b.booking_id = ?
                 LIMIT 1";
 
@@ -218,7 +225,7 @@ if ($method === 'GET') {
                 booking_personnel_id,
                 personnel_id,
                 assignment_role,
-                rate,
+                COALESCE(gross_rate, rate) AS rate,
                 allowance
             FROM `{$tblBPersonnel}`
             WHERE booking_id = ?
@@ -251,7 +258,7 @@ if ($method === 'POST') {
     try {
         // Confirm booking exists before starting the transaction.
         $stmtBookingExists = $db->prepare(
-            "SELECT booking_id, status_id, customer_id, booking_type_id, depot_id, commodity_type_id
+            "SELECT booking_id, status_id, customer_id, booking_type_id, depot_id, commodity_type_id, destination_id
              FROM `{$tblBookings}`
              WHERE booking_id = ?
              LIMIT 1"
@@ -288,13 +295,15 @@ if ($method === 'POST') {
         $clientCost = $input['client_cost'] ?? [];
         $bookingInfo = $input['booking_info'] ?? [];
         $vehicleAssignment = $input['vehicle_assignment'] ?? [];
-        $expenses = $input['expenses'] ?? [];
+        $b_expenses = $input['b_expenses'] ?? [];
+        $nb_expenses = $input['nb_expenses'] ?? [];
         $personnelData = $input['personnel'] ?? [];
 
         if (!is_array($clientCost)) $clientCost = [];
         if (!is_array($bookingInfo)) $bookingInfo = [];
         if (!is_array($vehicleAssignment)) $vehicleAssignment = [];
-        if (!is_array($expenses)) $expenses = [];
+        if (!is_array($b_expenses)) $b_expenses = [];
+        if (!is_array($nb_expenses)) $nb_expenses = [];
         if (!is_array($personnelData)) {
         $personnelData = [];
         }
@@ -329,13 +338,18 @@ if ($method === 'POST') {
         );
         $stmtLatestDestination->execute([$id]);
         $latestDestination = $stmtLatestDestination->fetch();
+        $hasBookingDestinations = (bool)$latestDestination;
         if (!$latestDestination) {
-            echoJson(['error' => 'This booking has no destinations in bk_destination.'], 422);
+            $legacyDestinationId = nullableInt($bookingRow['destination_id'] ?? null);
+            if ($legacyDestinationId === null) {
+                echoJson(['error' => 'This booking has no destinations.'], 422);
+            }
+            $latestDestination = ['destination_id' => $legacyDestinationId];
         }
 
         if ($farthestDestinationId === null) {
             $farthestDestinationId = (int)$latestDestination['destination_id'];
-        } else {
+        } elseif ($hasBookingDestinations) {
             $stmtBookingDestination = $db->prepare(
                 "SELECT destination_id
                  FROM `{$tblBDestination}`
@@ -346,6 +360,8 @@ if ($method === 'POST') {
             if (!$stmtBookingDestination->fetch()) {
                 echoJson(['error' => 'The selected farthest destination must belong to this booking.'], 422);
             }
+        } elseif ($farthestDestinationId !== (int)$latestDestination['destination_id']) {
+            echoJson(['error' => 'The selected farthest destination must belong to this booking.'], 422);
         }
         if (
             $customerId === null ||
@@ -388,15 +404,35 @@ if ($method === 'POST') {
         // Expenses
         // Maps modal names -> actual bk_expenses columns.
         // ---------------------------------------------------------------------
-        $tollFees = moneyValue($expenses['toll_fees'] ?? 0);
-        $extraDrop = moneyValue($expenses['extra_drop'] ?? 0);
-        $extraHelper = moneyValue($expenses['extra_helper'] ?? 0);
-        $otherExpenses = moneyValue($expenses['other_expenses'] ?? 0);
-        $parkingFees = moneyValue($expenses['parking_fees'] ?? 0);
-        $tollFeesNonBillable = moneyValue($expenses['toll_fees_non_billable'] ?? 0);
-        $demurrageFees = moneyValue($expenses['demurrage_fees'] ?? 0);
-        $backloadFees = moneyValue($expenses['backload_fees'] ?? 0);
-        $otherDeductions = moneyValue($expenses['other_deductions'] ?? 0);
+        //b_expenses
+        $b_gas = moneyValue($b_expenses['b_gas'] ?? null);
+        $b_parking_fee = moneyValue($b_expenses['b_parking_fee'] ?? null);
+        $b_toll_fee = moneyValue($b_expenses['b_toll_fee'] ?? null);
+        $b_entrance_fee = moneyValue($b_expenses['b_entrance_fee'] ?? null);
+        $b_mano = moneyValue($b_expenses['b_mano'] ?? null);
+        $b_SOP = moneyValue($b_expenses['b_SOP'] ?? null);
+        $b_demurrage_fee = moneyValue($b_expenses['b_demurrage_fee'] ?? null);
+        $b_extra_drop_fee = moneyValue($b_expenses['b_extra_drop_fee'] ?? null);
+        $b_backload_fee = moneyValue($b_expenses['b_backload_fee'] ?? null);
+
+        //nb expenses
+        $nb_gas = moneyValue($nb_expenses['nb_gas'] ?? null);
+        $nb_parking_fee = moneyValue($nb_expenses['nb_parking_fee'] ?? null);
+        $nb_toll_fee = moneyValue($nb_expenses['nb_toll_fee'] ?? null);
+        $nb_entrance_fee = moneyValue($nb_expenses['nb_entrance_fee'] ?? null);
+        $nb_mano = moneyValue($nb_expenses['nb_mano'] ?? null);
+        $nb_SOP = moneyValue($nb_expenses['nb_SOP'] ?? null);
+        $nb_demurrage_fee = moneyValue($nb_expenses['nb_demurrage_fee'] ?? null);
+        $nb_extra_drop_fee = moneyValue($nb_expenses['nb_extra_drop_fee'] ?? null);
+        $nb_backload_fee = moneyValue($nb_expenses['nb_backload_fee'] ?? null);
+        $hasTravelFund = array_key_exists('travel_fund', $b_expenses);
+        $travelFund = null;
+        if ($hasTravelFund) {
+            if (!is_numeric($b_expenses['travel_fund'])) {
+                echoJson(['error' => 'Travel fund must be numeric.'], 422);
+            }
+            $travelFund = (float)$b_expenses['travel_fund'];
+        }
 
         // ---------------------------------------------------------------------
         // Personnel Fee
@@ -528,68 +564,157 @@ if ($method === 'POST') {
         // 3) Expenses UPSERT
         // Current DB table is bk_expenses, not bk_booking_expenses.
         // ---------------------------------------------------------------------
-        $stmtExpExists = $db->prepare(
-            "SELECT booking_expenses_id
-             FROM `{$tblBExpenses}`
-             WHERE booking_id = ?
-             LIMIT 1"
-        );
-        $stmtExpExists->execute([$id]);
-
-        if ($stmtExpExists->fetch()) {
-            $stmtExp = $db->prepare(
-                "UPDATE `{$tblBExpenses}`
-                 SET b_toll_fees = ?,
-                     b_extra_drop = ?,
-                     b_extra_helper = ?,
-                     b_other_fees = ?,
-                     nb_parking_fees = ?,
-                     nb_toll_fees = ?,
-                     nb_demurrage_fees = ?,
-                     nb_backload_fees = ?,
-                     nb_other_deduction = ?
-                 WHERE booking_id = ?"
+        $stmtChkBExpenses = $db->prepare("SELECT booking_id FROM `{$tblBExpenses}` WHERE booking_id = ? LIMIT 1");
+        $stmtChkBExpenses->execute([$id]);
+        if ($stmtChkBExpenses->fetch()) {
+            $stmtBExpenses = $db->prepare(
+                "UPDATE `{$tblBExpenses}` SET
+                    gas = ?,
+                    parking_fee = ?,
+                    toll_fee = ?,
+                    entrance_fee = ?,
+                    mano = ?,
+                    sop = ?,
+                    demurrage_fee = ?,
+                    extra_drop_fee = ?,
+                    backload_fee = ?
+                    WHERE booking_id = ?"
             );
-            $stmtExp->execute([
-                $tollFees,
-                $extraDrop,
-                $extraHelper,
-                $otherExpenses,
-                $parkingFees,
-                $tollFeesNonBillable,
-                $demurrageFees,
-                $backloadFees,
-                $otherDeductions,
+            $stmtBExpenses->execute([
+                $b_gas,
+                $b_parking_fee,
+                $b_toll_fee,
+                $b_entrance_fee,
+                $b_mano,
+                $b_SOP,
+                $b_demurrage_fee,
+                $b_extra_drop_fee,
+                $b_backload_fee,
                 $id
             ]);
         } else {
-            $stmtExp = $db->prepare(
+            $stmtBExpenses = $db->prepare(
                 "INSERT INTO `{$tblBExpenses}`
-                    (booking_id,
-                     b_toll_fees,
-                     b_extra_drop,
-                     b_extra_helper,
-                     b_other_fees,
-                     nb_parking_fees,
-                     nb_toll_fees,
-                     nb_demurrage_fees,
-                     nb_backload_fees,
-                     nb_other_deduction)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    (booking_id, gas, parking_fee, toll_fee, entrance_fee, mano, sop, demurrage_fee, extra_drop_fee, backload_fee)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
-            $stmtExp->execute([
+            $stmtBExpenses->execute([
                 $id,
-                $tollFees,
-                $extraDrop,
-                $extraHelper,
-                $otherExpenses,
-                $parkingFees,
-                $tollFeesNonBillable,
-                $demurrageFees,
-                $backloadFees,
-                $otherDeductions
+                $b_gas,
+                $b_parking_fee,
+                $b_toll_fee,
+                $b_entrance_fee,
+                $b_mano,
+                $b_SOP,
+                $b_demurrage_fee,
+                $b_extra_drop_fee,
+                $b_backload_fee,
             ]);
         }
+
+        $stmtChkNBExpenses = $db->prepare("SELECT booking_id FROM `{$tblNBExpenses}` WHERE booking_id = ? LIMIT 1");
+        $stmtChkNBExpenses->execute([$id]);
+        if ($stmtChkNBExpenses->fetch()) {
+            $stmtNBExpenses = $db->prepare(
+                "UPDATE `{$tblNBExpenses}` SET
+                    gas = ?,
+                    parking_fee = ?,
+                    toll_fee = ?,
+                    entrance_fee = ?,
+                    mano = ?,
+                    sop = ?,
+                    demurrage_fee = ?,
+                    extra_drop_fee = ?,
+                    backload_fee = ?
+                    WHERE booking_id = ?"
+            );
+            $stmtNBExpenses->execute([
+                $nb_gas,
+                $nb_parking_fee,
+                $nb_toll_fee,
+                $nb_entrance_fee,
+                $nb_mano,
+                $nb_SOP,
+                $nb_demurrage_fee,
+                $nb_extra_drop_fee,
+                $nb_backload_fee,
+                $id
+            ]);
+        } else {
+            $stmtNBExpenses = $db->prepare(
+                "INSERT INTO `{$tblNBExpenses}`
+                    (booking_id, gas, parking_fee, toll_fee, entrance_fee, mano, sop, demurrage_fee, extra_drop_fee, backload_fee)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+            $stmtNBExpenses->execute([
+                $id,
+                $nb_gas,
+                $nb_parking_fee,
+                $nb_toll_fee,
+                $nb_entrance_fee,
+                $nb_mano,
+                $nb_SOP,
+                $nb_demurrage_fee,
+                $nb_extra_drop_fee,
+                $nb_backload_fee,
+            ]);
+        }
+
+        if ($hasTravelFund) {
+            $expenseTotalCents = 0;
+            foreach ([
+                $b_gas,
+                $b_parking_fee,
+                $b_toll_fee,
+                $b_entrance_fee,
+                $b_mano,
+                $b_SOP,
+                $b_demurrage_fee,
+                $b_extra_drop_fee,
+                $b_backload_fee,
+                $nb_gas,
+                $nb_parking_fee,
+                $nb_toll_fee,
+                $nb_entrance_fee,
+                $nb_mano,
+                $nb_SOP,
+                $nb_demurrage_fee,
+                $nb_extra_drop_fee,
+                $nb_backload_fee,
+            ] as $expense) {
+                $expenseTotalCents += (int)round($expense * 100);
+            }
+            $travelFundCents = (int)round($travelFund * 100);
+            $cashBack = number_format(
+                ($travelFundCents - $expenseTotalCents) / 100,
+                2,
+                '.',
+                ''
+            );
+
+            $stmtTravelFundsExists = $db->prepare(
+                "SELECT booking_id
+                 FROM `{$tblTravelFunds}`
+                 WHERE booking_id = ?
+                 LIMIT 1"
+            );
+            $stmtTravelFundsExists->execute([$id]);
+            if ($stmtTravelFundsExists->fetch()) {
+                $stmtTravelFunds = $db->prepare(
+                    "UPDATE `{$tblTravelFunds}`
+                     SET travel_fund = ?, cash_back = ?
+                     WHERE booking_id = ?"
+                );
+                $stmtTravelFunds->execute([$travelFund, $cashBack, $id]);
+            } else {
+                $stmtTravelFunds = $db->prepare(
+                    "INSERT INTO `{$tblTravelFunds}` (booking_id, travel_fund, cash_back)
+                     VALUES (?, ?, ?)"
+                );
+                $stmtTravelFunds->execute([$id, $travelFund, $cashBack]);
+            }
+        }
+
         // ---------------------------------------------------------------------
         // Personnel Rate / Allowance
         // ---------------------------------------------------------------------
@@ -603,85 +728,96 @@ if ($method === 'POST') {
             }
 
             $allowedRoles = ['driver', 'helper1', 'helper2'];
+            $seenRoles = [];
 
             foreach ($personnelData as $person) {
-
                 $personnelId = nullableInt($person['personnel_id'] ?? null);
                 $role = trim((string)($person['assignment_role'] ?? ''));
 
-                $rate = nullableFloat($person['rate'] ?? null);
-                $allowance = nullableFloat($person['allowance'] ?? null);
-
-                // Ignore invalid personnel / roles
-                if (
-                    $personnelId === null ||
-                    !in_array($role, $allowedRoles, true)
-                ) {
+                // Empty personnel slots are not assignments.
+                if ($personnelId === null) {
                     continue;
                 }
 
-                // If blank, allowance becomes 0
-                if ($allowance === null) {
-                    $allowance = 0.00;
+                if (!in_array($role, $allowedRoles, true) || isset($seenRoles[$role])) {
+                    $db->rollBack();
+                    echoJson(['error' => 'Invalid or duplicate personnel role.'], 422);
+                }
+                $seenRoles[$role] = true;
+
+                $submittedRate = $person['rate'] ?? null;
+                $cashAdvance = $person['allowance'] ?? 0;
+
+                if (!is_numeric($submittedRate) || !is_numeric($cashAdvance)) {
+                    $db->rollBack();
+                    echoJson(['error' => 'Personnel rate and cash advance must be numeric.'], 422);
                 }
 
-                // Check whether this role already exists for this booking
-                $stmtChkPersonnel = $db->prepare(
-                    "SELECT booking_personnel_id
+                // Convert to cents to avoid doing money subtraction with floating-point values.
+                $submittedRateCents = (int) round((float)$submittedRate * 100);
+                $cashAdvanceCents = (int) round((float)$cashAdvance * 100);
+
+                if ($submittedRateCents < 0 || $cashAdvanceCents < 0) {
+                    $db->rollBack();
+                    echoJson(['error' => 'Personnel rate and cash advance cannot be negative.'], 422);
+                }
+
+                $stmtExisting = $db->prepare(
+                    "SELECT booking_personnel_id, personnel_id, rate, gross_rate
                     FROM `{$tblBPersonnel}`
-                    WHERE booking_id = ?
-                    AND assignment_role = ?
-                    LIMIT 1"
+                    WHERE booking_id = ? AND assignment_role = ?
+                    LIMIT 1
+                    FOR UPDATE"
                 );
+                $stmtExisting->execute([$id, $role]);
+                $existing = $stmtExisting->fetch();
 
-                $stmtChkPersonnel->execute([
-                    $id,
-                    $role
-                ]);
+                if ($existing && (int)$existing['personnel_id'] !== $personnelId) {
+                    $db->rollBack();
+                    echoJson(['error' => 'Submitted personnel does not match the booking assignment.'], 422);
+                }
 
-                $existingPersonnel = $stmtChkPersonnel->fetch();
+                // On the first completion, use the submitted editable rate.
+                // On retries, use the saved gross rate so the deduction is not applied twice.
+                $grossRateCents = $existing && $existing['gross_rate'] !== null
+                    ? (int) round((float)$existing['gross_rate'] * 100)
+                    : $submittedRateCents;
 
-                if ($existingPersonnel) {
+                if ($cashAdvanceCents > $grossRateCents) {
+                    $db->rollBack();
+                    echoJson(['error' => 'Cash advance cannot exceed the personnel rate.'], 422);
+                }
 
-                    // Existing driver/helper -> update rate and allowance
-                    $stmtPersonnelUpdate = $db->prepare(
+                $netRateCents = $grossRateCents - $cashAdvanceCents;
+                $grossRate = number_format($grossRateCents / 100, 2, '.', '');
+                $netRate = number_format($netRateCents / 100, 2, '.', '');
+                $advance = number_format($cashAdvanceCents / 100, 2, '.', '');
+
+                if ($existing) {
+                    $stmtUpdate = $db->prepare(
                         "UPDATE `{$tblBPersonnel}`
-                        SET personnel_id = ?,
-                            rate = ?,
-                            allowance = ?
-                        WHERE booking_id = ?
-                        AND assignment_role = ?"
+                        SET gross_rate = ?, rate = ?, allowance = ?
+                        WHERE booking_personnel_id = ?"
                     );
-
-                    $stmtPersonnelUpdate->execute([
-                        $personnelId,
-                        $rate,
-                        $allowance,
-                        $id,
-                        $role
+                    $stmtUpdate->execute([
+                        $grossRate,
+                        $netRate,
+                        $advance,
+                        $existing['booking_personnel_id'],
                     ]);
-
                 } else {
-
-                    // Role doesn't exist yet -> create it
-                    $stmtPersonnelInsert = $db->prepare(
+                    $stmtInsert = $db->prepare(
                         "INSERT INTO `{$tblBPersonnel}`
-                            (
-                                booking_id,
-                                personnel_id,
-                                assignment_role,
-                                rate,
-                                allowance
-                            )
-                        VALUES (?, ?, ?, ?, ?)"
+                            (booking_id, personnel_id, assignment_role, gross_rate, rate, allowance)
+                        VALUES (?, ?, ?, ?, ?, ?)"
                     );
-
-                    $stmtPersonnelInsert->execute([
+                    $stmtInsert->execute([
                         $id,
                         $personnelId,
                         $role,
-                        $rate,
-                        $allowance
+                        $grossRate,
+                        $netRate,
+                        $advance,
                     ]);
                 }
             }
