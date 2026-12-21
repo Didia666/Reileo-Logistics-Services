@@ -9,6 +9,11 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    allowedHosts: [
+      'reileo-logistics-services-production.up.railway.app',
+      process.env.RAILWAY_PUBLIC_DOMAIN,
+      ...(process.env.PREVIEW_ALLOWED_HOSTS || '').split(',').map((host) => host.trim()),
+    ].filter(Boolean),
     port: 5173,
     proxy: {
       '/api': {
