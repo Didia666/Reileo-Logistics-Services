@@ -1,30 +1,37 @@
+
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   root: './frontend',
+
   plugins: [react()],
+
   build: {
     outDir: '../dist',
     emptyOutDir: true,
   },
+
   server: {
+    host: 'localhost',
     port: 5173,
+
     proxy: {
       '/api': {
-        target: 'http://localhost:80',
+        target: 'http://reileo.local',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/Reileo_Logistics_Services/backend/api'),
+        rewrite: (path) => path.replace(/^\/api/, '/backend/api'),
       },
+
       '/images': {
-        target: 'http://localhost:80',
+        target: 'http://reileo.local',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/images/, '/Reileo_Logistics_Services/backend/images'),
+        rewrite: (path) => path.replace(/^\/images/, '/backend/images'),
       },
+
       '/backend/images': {
-        target: 'http://localhost:80',
+        target: 'http://reileo.local',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/backend\/images/, '/Reileo_Logistics_Services/backend/images'),
       },
     },
   },
