@@ -31,5 +31,9 @@ export default defineConfig({
   preview: {
     host: '0.0.0.0',
     port: process.env.PORT ? Number(process.env.PORT) : 4173,
+    allowedHosts: [
+      process.env.RAILWAY_PUBLIC_DOMAIN,
+      ...(process.env.PREVIEW_ALLOWED_HOSTS || '').split(',').map((host) => host.trim()),
+    ].filter(Boolean),
   },
 })
