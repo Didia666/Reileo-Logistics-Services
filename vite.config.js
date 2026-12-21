@@ -32,6 +32,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: process.env.PORT ? Number(process.env.PORT) : 4173,
     allowedHosts: [
+      'reileo-logistics-services-production.up.railway.app',
       process.env.RAILWAY_PUBLIC_DOMAIN,
       ...(process.env.PREVIEW_ALLOWED_HOSTS || '').split(',').map((host) => host.trim()),
     ].filter(Boolean),
