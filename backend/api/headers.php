@@ -15,7 +15,7 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $isAllowedOrigin = in_array($origin, $allowedOrigins, true);
 
 $isVercelPreview = preg_match(
-    '#^https://reileo-logistics-services-[a-zA-Z0-9-]+-didia1\.vercel\.app$#',
+    '#^https://https://reileo-logistics-services-production.up.railway.app$#',
     $origin
 );
 
