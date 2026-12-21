@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/headers.php';
 require_once __DIR__ . '/auth.php';
+
 
 $method = $_SERVER['REQUEST_METHOD'];
 
