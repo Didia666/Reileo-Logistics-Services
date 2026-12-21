@@ -73,10 +73,7 @@ export default function Login() {
         <p className="login-links">
           Forgot your password? <Link to="/forgot-password">Reset it here</Link>
         </p>
-        <div className="hint">
-          <strong>Default credentials</strong> (run <code>api/db_setup.sql</code> once):<br />
-          <code>admin / password</code>, <code>employee / password</code>, <code>customer / password</code>
-        </div>
+        
       </div>
     </div>
   );
