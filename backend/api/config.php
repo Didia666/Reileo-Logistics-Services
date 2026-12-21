@@ -37,36 +37,29 @@ define('DB_PREFIX', getenv('DB_PREFIX') ?: '');
 
 function getDB() {
     try {
-        $databaseUrl = getenv('DATABASE_URL') ?: getenv('MYSQL_URL');
+        $databaseUrl = getenv('DATABASE_URL');
 
-        if ($databaseUrl) {
-            // Parse Railway MySQL connection URL
-            $parts = parse_url($databaseUrl);
-
-            if (
-                $parts === false ||
-                empty($parts['host']) ||
-                empty($parts['user']) ||
-                !isset($parts['pass']) ||
-                empty($parts['path'])
-            ) {
-                throw new RuntimeException('Invalid database URL.');
-            }
-
-            $host = $parts['host'];
-            $port = $parts['port'] ?? 3306;
-            $database = rawurldecode(ltrim($parts['path'], '/'));
-            $username = rawurldecode($parts['user']);
-            $password = rawurldecode($parts['pass']);
-
-        } else {
-            // Local XAMPP fallback
-            $host = getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: 'localhost';
-            $port = getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: '3306';
-            $database = getenv('DB_DATABASE') ?: getenv('MYSQLDATABASE') ?: 'reileo_logistics_services';
-            $username = getenv('DB_USERNAME') ?: getenv('MYSQLUSER') ?: 'root';
-            $password = getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: '';
+        if (!$databaseUrl) {
+            throw new RuntimeException('DATABASE_URL environment variable is missing.');
         }
+
+        $parts = parse_url($databaseUrl);
+
+        if (
+            $parts === false ||
+            empty($parts['host']) ||
+            empty($parts['user']) ||
+            !isset($parts['pass']) ||
+            empty($parts['path'])
+        ) {
+            throw new RuntimeException('Invalid DATABASE_URL.');
+        }
+
+        $host = $parts['host'];
+        $port = $parts['port'] ?? 3306;
+        $database = rawurldecode(ltrim($parts['path'], '/'));
+        $username = rawurldecode($parts['user']);
+        $password = rawurldecode($parts['pass']);
 
         $dsn = "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4";
 
@@ -80,12 +73,10 @@ function getDB() {
     } catch (Throwable $e) {
         http_response_code(500);
 
-        $isDev = !isset($host) || $host === 'localhost';
+        error_log('Database connection failed: ' . $e->getMessage());
 
         echo json_encode([
-            'error' => $isDev
-                ? 'Database connection failed: ' . $e->getMessage()
-                : 'Database connection failed.'
+            'error' => 'Database connection failed.'
         ]);
 
         exit;
